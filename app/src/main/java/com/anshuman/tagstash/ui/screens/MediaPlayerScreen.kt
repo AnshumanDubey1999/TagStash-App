@@ -10,8 +10,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
@@ -41,6 +38,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.anshuman.tagstash.R
@@ -64,12 +62,13 @@ import com.anshuman.tagstash.ui.components.MediaPlayerBottomControls
 import com.anshuman.tagstash.ui.components.MediaPlayerDialogs
 import com.anshuman.tagstash.ui.components.MediaPlayerTopBar
 import com.anshuman.tagstash.ui.components.ZoomableImageView
-import com.anshuman.tagstash.ui.components.clampOffset
+import com.anshuman.tagstash.ui.components.mediaViewerGestures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.math.roundToInt
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
@@ -115,8 +114,6 @@ fun MediaPlayerScreen(
                 dimensionCache[file] = dims
                 imageDimensions = dims
             }
-        } else if (isVideo(file.name)) {
-            videoDimensions = withContext(Dispatchers.IO) { getImageDimensions(file) }
         }
     }
 
@@ -155,6 +152,14 @@ fun MediaPlayerScreen(
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY) {
                     duration = exoPlayer.duration.coerceAtLeast(0L)
+                }
+            }
+
+            override fun onVideoSizeChanged(videoSize: VideoSize) {
+                if (videoSize.width > 0 && videoSize.height > 0) {
+                    val ratio = if (videoSize.pixelWidthHeightRatio > 0f) videoSize.pixelWidthHeightRatio else 1f
+                    val effectiveWidth = (videoSize.width * ratio).roundToInt().coerceAtLeast(1)
+                    videoDimensions = ImageDimensions(effectiveWidth, videoSize.height)
                 }
             }
         }
@@ -284,52 +289,20 @@ fun MediaPlayerScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(file, screenWidthPx) {
-                            detectTapGestures(
-                                onTap = { position ->
-                                    if (scale == 1.0f) {
-                                        if (position.x < screenWidthPx * 0.3f) {
-                                            if (currentIndex > 0) {
-                                                onNavigateToMedia(siblingMedia[currentIndex - 1])
-                                            } else {
-                                                showOverlays = !showOverlays
-                                            }
-                                        } else if (position.x > screenWidthPx * 0.7f) {
-                                            if (currentIndex < siblingMedia.size - 1) {
-                                                onNavigateToMedia(siblingMedia[currentIndex + 1])
-                                            } else {
-                                                showOverlays = !showOverlays
-                                            }
-                                        } else {
-                                            showOverlays = !showOverlays
-                                        }
-                                    }
-                                },
-                                onDoubleTap = { position ->
-                                    if (scale == 1.0f) {
-                                        val isCenter = position.x in (screenWidthPx * 0.3f)..(screenWidthPx * 0.7f)
-                                        if (isCenter) {
-                                            scale = 2.0f
-                                        }
-                                    } else {
-                                        scale = 1.0f
-                                        offset = Offset.Zero
-                                    }
-                                }
-                            )
-                        }
-                        .pointerInput(file, dims, screenWidthPx, screenHeightPx) {
-                            detectTransformGestures { _, pan, zoom, _ ->
-                                val newScale = (scale * zoom).coerceIn(1.0f, 5.0f)
-                                val newOffset = if (newScale > 1.0f) {
-                                    offset + pan
-                                } else {
-                                    Offset.Zero
-                                }
-                                scale = newScale
-                                offset = clampOffset(newOffset, newScale, dims, screenWidthPx, screenHeightPx)
-                            }
-                        }
+                        .mediaViewerGestures(
+                            file = file,
+                            scale = scale,
+                            offset = offset,
+                            dims = dims,
+                            screenWidthPx = screenWidthPx,
+                            screenHeightPx = screenHeightPx,
+                            currentIndex = currentIndex,
+                            siblingMedia = siblingMedia,
+                            onScaleChange = { scale = it },
+                            onOffsetChange = { offset = it },
+                            onToggleOverlays = { showOverlays = !showOverlays },
+                            onNavigateToMedia = onNavigateToMedia
+                        )
                 )
             }
         }

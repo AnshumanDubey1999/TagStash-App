@@ -1,6 +1,6 @@
 # Specification: 036-fix-media-preloading
 
-**Status**: IN_PROGRESS
+**Status**: DONE
 
 ---
 

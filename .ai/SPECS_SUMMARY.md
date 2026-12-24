@@ -10,8 +10,8 @@ Central index of all specifications in [`specs/`](specs/), their current status,
 |---|---|
 | `TODO` | 0 |
 | `IN_PROGRESS` | 1 |
-| `DONE` | 35 |
-| **Total** | **36** |
+| `DONE` | 36 |
+| **Total** | **37** |
 
 ## All Specifications
 
@@ -52,4 +52,5 @@ Central index of all specifications in [`specs/`](specs/), their current status,
 | 033 | [033-folder-search-filter.md](specs/033-folder-search-filter.md) | `DONE` | Adds Search dialog from the overflow menu with recursive scanning, progress loader, and relative-path results view. |
 | 034 | [034-linting-and-quality-rules.md](specs/034-linting-and-quality-rules.md) | `DONE` | Integrates Detekt linting with a 500-line file length limit (excluding tests), Kotlin/Compose rules, and CI enforcement. |
 | 035 | [035-search-results-media-playback.md](specs/035-search-results-media-playback.md) | `DONE` | Makes search results interactive with full-screen `MediaPlayerScreen` playlist navigation and synchronized file operations. |
-| 036 | [036-fix-media-preloading.md](specs/036-fix-media-preloading.md) | `IN_PROGRESS` | Restores media preloading, adds singleton `MediaImageLoader` (`AvifCoderDecoder` ordered first), shares request builder for cache hits, and preloads while viewing videos. |
+| 036 | [036-fix-media-preloading.md](specs/036-fix-media-preloading.md) | `DONE` | Restores media preloading, adds singleton `MediaImageLoader` (`AvifCoderDecoder` ordered first), shares request builder for cache hits, and preloads while viewing videos. |
+| 037 | [037-fix-zoom-and-pan.md](specs/037-fix-zoom-and-pan.md) | `IN_PROGRESS` | Fixes stale `pointerInput` closures for image/video zoom & pan, adds pinch-centroid zooming via shared `MediaZoomGesture`, and reads video dimensions from ExoPlayer `onVideoSizeChanged`. |
