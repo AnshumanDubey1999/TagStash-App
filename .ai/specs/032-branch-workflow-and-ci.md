@@ -16,7 +16,7 @@ To improve development safety, code review hygiene, and test validation, TagStas
 
 ## 🎯 Requirements & Scope
 
-### 1. Agent Workflow & Rules in [`.agents/AGENTS.md`](file:///Users/personal/AndroidStudioProjects/TagStash/.agents/AGENTS.md)
+### 1. Agent Workflow & Rules in [`../AGENTS.md`](file:///Users/personal/AndroidStudioProjects/TagStash/.agents/AGENTS.md)
 - **Branch Creation Before Work**:
   - Whenever a new spec begins (transitions to `IN_PROGRESS`), checkout `main`, ensure it is up to date (`git pull --rebase`), and create a new feature branch named `<spec-num>-<short-description>` (e.g. `033-media-player-playlists`).
 - **Never Commit to `main`**:
@@ -68,7 +68,7 @@ To enforce this workflow on GitHub:
 ---
 
 ## 📂 Target Files & Planned Modifications
-1. [`.agents/AGENTS.md`](file:///Users/personal/AndroidStudioProjects/TagStash/.agents/AGENTS.md):
+1. [`../AGENTS.md`](file:///Users/personal/AndroidStudioProjects/TagStash/.agents/AGENTS.md):
    - Update Git Commits and Spec-Driven Development Workflow sections to mandate branch creation, never committing to `main`, and encouraging small commits on feature branches.
 2. [`.github/workflows/ci.yml`](file:///Users/personal/AndroidStudioProjects/TagStash/.github/workflows/ci.yml):
    - Add concurrency cancellation for PRs and ensure triggers cover PRs targeting `main`.

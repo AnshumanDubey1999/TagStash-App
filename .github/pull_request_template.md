@@ -10,8 +10,8 @@
 ---
 
 ## 🧪 Verification & Testing
-- [ ] `./gradlew test` passed locally
-- [ ] Unit & Room DB tests verified
+- [ ] `./gradlew checkFileLength`, `./gradlew detekt`, and `./gradlew test` passed locally
+- [ ] Unit & SQLite DB tests verified
 - [ ] UI / Compose screenshot tests verified
 - [ ] GitHub Actions CI pipeline passed
 
