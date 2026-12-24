@@ -1,7 +1,6 @@
 package com.anshuman.tagstash.ui.screens
 
 import android.net.Uri
-import android.os.Build
 import android.view.LayoutInflater
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -22,6 +21,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,10 +43,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
-import coil.ImageLoader
-import coil.decode.ImageDecoderDecoder
-import coil.request.ImageRequest
-import coil.size.Precision
 import com.anshuman.tagstash.R
 import com.anshuman.tagstash.data.clipboard.AppClipboard
 import com.anshuman.tagstash.data.clipboard.ClipboardOpType
@@ -56,12 +52,14 @@ import com.anshuman.tagstash.data.model.AuditActionType
 import com.anshuman.tagstash.data.model.AuditItemOutcome
 import com.anshuman.tagstash.data.model.AuditLogEntry
 import com.anshuman.tagstash.data.model.AuditLogItemDetail
-import com.anshuman.tagstash.data.utils.AvifCoderDecoder
 import com.anshuman.tagstash.data.utils.ImageDimensions
+import com.anshuman.tagstash.data.utils.MediaImageLoader
+import com.anshuman.tagstash.data.utils.buildMediaImageRequest
 import com.anshuman.tagstash.data.utils.getImageDimensions
 import com.anshuman.tagstash.data.utils.getSiblingMedia
 import com.anshuman.tagstash.data.utils.isImage
 import com.anshuman.tagstash.data.utils.isVideo
+import com.anshuman.tagstash.data.utils.preloadAdjacentImages
 import com.anshuman.tagstash.ui.components.MediaPlayerBottomControls
 import com.anshuman.tagstash.ui.components.MediaPlayerDialogs
 import com.anshuman.tagstash.ui.components.MediaPlayerTopBar
@@ -103,34 +101,26 @@ fun MediaPlayerScreen(
     var scale by remember(file) { mutableStateOf(1.0f) }
     var offset by remember(file) { mutableStateOf(Offset.Zero) }
 
-    var imageDimensions by remember(file) { mutableStateOf<ImageDimensions?>(null) }
+    val dimensionCache = remember { mutableStateMapOf<File, ImageDimensions>() }
+    var imageDimensions by remember(file) { mutableStateOf(dimensionCache[file]) }
     var videoDimensions by remember(file) { mutableStateOf<ImageDimensions?>(null) }
 
     LaunchedEffect(file) {
         if (isImage(file.name)) {
-            imageDimensions = withContext(Dispatchers.IO) { getImageDimensions(file) }
+            val cached = dimensionCache[file]
+            if (cached != null) {
+                imageDimensions = cached
+            } else {
+                val dims = withContext(Dispatchers.IO) { getImageDimensions(file) }
+                dimensionCache[file] = dims
+                imageDimensions = dims
+            }
         } else if (isVideo(file.name)) {
             videoDimensions = withContext(Dispatchers.IO) { getImageDimensions(file) }
         }
     }
 
-    val imageLoader = remember {
-        ImageLoader.Builder(context)
-            .components {
-                if (Build.VERSION.SDK_INT >= 28) {
-                    add(ImageDecoderDecoder.Factory())
-                }
-                add(AvifCoderDecoder.Factory())
-            }
-            .build()
-    }
-
-    val imageRequest = remember(file) {
-        ImageRequest.Builder(context)
-            .data(file)
-            .precision(Precision.EXACT)
-            .build()
-    }
+    val imageLoader = remember(context) { MediaImageLoader.getInstance(context) }
 
     val exoPlayer = remember {
         ExoPlayer.Builder(context).build().apply {
@@ -206,7 +196,7 @@ fun MediaPlayerScreen(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
@@ -217,7 +207,32 @@ fun MediaPlayerScreen(
                 showOverlays = !showOverlays
             }
     ) {
+        val rootDensity = LocalDensity.current
+        val viewportWidthPx = with(rootDensity) { maxWidth.toPx().toInt() }
+        val viewportHeightPx = with(rootDensity) { maxHeight.toPx().toInt() }
+
+        LaunchedEffect(file, siblingMedia, currentIndex, viewportWidthPx, viewportHeightPx) {
+            preloadAdjacentImages(
+                context = context,
+                imageLoader = imageLoader,
+                activeFile = file,
+                siblingMedia = siblingMedia,
+                currentIndex = currentIndex,
+                viewportWidthPx = viewportWidthPx,
+                viewportHeightPx = viewportHeightPx,
+                dimensionCache = dimensionCache
+            )
+        }
+
         if (isImage(file.name)) {
+            val imageRequest = remember(file, viewportWidthPx, viewportHeightPx) {
+                buildMediaImageRequest(
+                    context = context,
+                    file = file,
+                    viewportWidthPx = viewportWidthPx,
+                    viewportHeightPx = viewportHeightPx
+                )
+            }
             ZoomableImageView(
                 file = file,
                 imageRequest = imageRequest,
