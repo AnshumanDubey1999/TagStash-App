@@ -10,8 +10,8 @@ Central index of all specifications in [`specs/`](specs/), their current status,
 |---|---|
 | `TODO` | 0 |
 | `IN_PROGRESS` | 1 |
-| `DONE` | 36 |
-| **Total** | **37** |
+| `DONE` | 37 |
+| **Total** | **38** |
 
 ## All Specifications
 
@@ -53,4 +53,5 @@ Central index of all specifications in [`specs/`](specs/), their current status,
 | 034 | [034-linting-and-quality-rules.md](specs/034-linting-and-quality-rules.md) | `DONE` | Integrates Detekt linting with a 500-line file length limit (excluding tests), Kotlin/Compose rules, and CI enforcement. |
 | 035 | [035-search-results-media-playback.md](specs/035-search-results-media-playback.md) | `DONE` | Makes search results interactive with full-screen `MediaPlayerScreen` playlist navigation and synchronized file operations. |
 | 036 | [036-fix-media-preloading.md](specs/036-fix-media-preloading.md) | `DONE` | Restores media preloading, adds singleton `MediaImageLoader` (`AvifCoderDecoder` ordered first), shares request builder for cache hits, and preloads while viewing videos. |
-| 037 | [037-fix-zoom-and-pan.md](specs/037-fix-zoom-and-pan.md) | `IN_PROGRESS` | Fixes stale `pointerInput` closures for image/video zoom & pan, adds pinch-centroid zooming via shared `MediaZoomGesture`, and reads video dimensions from ExoPlayer `onVideoSizeChanged`. |
+| 037 | [037-fix-zoom-and-pan.md](specs/037-fix-zoom-and-pan.md) | `DONE` | Fixes stale `pointerInput` closures for image/video zoom & pan, adds pinch-centroid zooming via shared `MediaZoomGesture`, and reads video dimensions from ExoPlayer `onVideoSizeChanged`. |
+| 038 | [038-r8-app-optimization.md](specs/038-r8-app-optimization.md) | `IN_PROGRESS` | Enables R8 code shrinking/optimization and `isShrinkResources` for release builds, adds defensive ProGuard rules, and archives `mapping.txt` in release CI. |

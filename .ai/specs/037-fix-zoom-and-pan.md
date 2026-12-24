@@ -1,6 +1,6 @@
 # Specification: 037-fix-zoom-and-pan
 
-**Status**: IN_PROGRESS
+**Status**: DONE
 
 ---
 
