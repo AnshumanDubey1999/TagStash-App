@@ -4,13 +4,13 @@ Parking lot for rough ideas before discussing requirements and promoting them to
 
 ## Features
 - **Video seek back 10s**: Add a back 10 seconds button similar to the forward 10 seconds button.
+- **Media viewer boundary warning**: Show a warning popup when trying to navigate past the last item or before the first item in the media viewer.
 - **Tagging**:
   - Add a way to attach tags to a file; store tags both in memory and in file metadata.
   - Update search to match against tags.
   - Support adding tags to multiple files at once.
 
 ## Issues
-- **Media preloading (Spec 016)**: Not working as expected — images still take ~1 second to load.
 - **Zoom & pan**: Pinch-to-zoom (in/out) is not working, and dragging while zoomed is also not working.
 - **State management**:
   - Videos reset when screen orientation changes or when exiting and returning to the video.

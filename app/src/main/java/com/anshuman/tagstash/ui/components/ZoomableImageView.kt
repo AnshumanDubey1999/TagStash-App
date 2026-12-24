@@ -1,7 +1,5 @@
 package com.anshuman.tagstash.ui.components
 
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -21,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -58,52 +55,20 @@ fun ZoomableImageView(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(file, screenWidthPx) {
-                    detectTapGestures(
-                        onTap = { position ->
-                            if (scale == 1.0f) {
-                                if (position.x < screenWidthPx * 0.3f) {
-                                    if (currentIndex > 0) {
-                                        onNavigateToMedia(siblingMedia[currentIndex - 1])
-                                    } else {
-                                        onToggleOverlays()
-                                    }
-                                } else if (position.x > screenWidthPx * 0.7f) {
-                                    if (currentIndex < siblingMedia.size - 1) {
-                                        onNavigateToMedia(siblingMedia[currentIndex + 1])
-                                    } else {
-                                        onToggleOverlays()
-                                    }
-                                } else {
-                                    onToggleOverlays()
-                                }
-                            }
-                        },
-                        onDoubleTap = { position ->
-                            if (scale == 1.0f) {
-                                val isCenter = position.x in (screenWidthPx * 0.3f)..(screenWidthPx * 0.7f)
-                                if (isCenter) {
-                                    onScaleChange(2.0f)
-                                }
-                            } else {
-                                onScaleChange(1.0f)
-                                onOffsetChange(Offset.Zero)
-                            }
-                        }
-                    )
-                }
-                .pointerInput(file, dims, screenWidthPx, screenHeightPx) {
-                    detectTransformGestures { _, pan, zoom, _ ->
-                        val newScale = (scale * zoom).coerceIn(1.0f, 5.0f)
-                        val newOffset = if (newScale > 1.0f) {
-                            offset + pan
-                        } else {
-                            Offset.Zero
-                        }
-                        onScaleChange(newScale)
-                        onOffsetChange(clampOffset(newOffset, newScale, dims, screenWidthPx, screenHeightPx))
-                    }
-                }
+                .mediaViewerGestures(
+                    file = file,
+                    scale = scale,
+                    offset = offset,
+                    dims = dims,
+                    screenWidthPx = screenWidthPx,
+                    screenHeightPx = screenHeightPx,
+                    currentIndex = currentIndex,
+                    siblingMedia = siblingMedia,
+                    onScaleChange = onScaleChange,
+                    onOffsetChange = onOffsetChange,
+                    onToggleOverlays = onToggleOverlays,
+                    onNavigateToMedia = onNavigateToMedia
+                )
         ) {
             SubcomposeAsyncImage(
                 model = imageRequest,
