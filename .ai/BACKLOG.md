@@ -11,7 +11,6 @@ Parking lot for rough ideas before discussing requirements and promoting them to
   - Support adding tags to multiple files at once.
 
 ## Issues
-- **Zoom & pan**: Pinch-to-zoom (in/out) is not working, and dragging while zoomed is also not working.
 - **State management**:
   - Videos reset when screen orientation changes or when exiting and returning to the video.
   - File explorer scroll position resets to the top when opening a file and closing it, instead of returning to the previous position.
