@@ -1,6 +1,7 @@
 package com.anshuman.tagstash.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -66,6 +67,10 @@ fun MainScreen(
     var globalLoopEnabled by rememberSaveable { mutableStateOf(true) }
     var isRefreshing by remember { mutableStateOf(false) }
     var refreshTrigger by remember { mutableStateOf(0) }
+    val fileListState = rememberLazyListState()
+    val searchListState = rememberLazyListState()
+    var lastLoadedDirectoryPath by remember { mutableStateOf<String?>(null) }
+    var lastSearchScope by remember { mutableStateOf<Triple<String, Boolean, String>?>(null) }
     var selectedPropertiesFile by rememberSaveable(dirKey, stateSaver = NullableFileSaver) { mutableStateOf<File?>(null) }
 
     // Selection Mode State
@@ -146,7 +151,7 @@ fun MainScreen(
         }
     }
 
-    // Reset selection and search on directory navigation
+    // Reset selection, search, and scroll position on directory navigation
     var previousDirectory by remember { mutableStateOf<File?>(null) }
     LaunchedEffect(currentDirectory) {
         if (previousDirectory != null && previousDirectory?.absolutePath != currentDirectory.absolutePath) {
@@ -157,6 +162,9 @@ fun MainScreen(
             if (activeSearchQuery != null) {
                 activeSearchQuery = null
                 searchResults = emptyList()
+            }
+            if (fileListState.firstVisibleItemIndex != 0 || fileListState.firstVisibleItemScrollOffset != 0) {
+                fileListState.scrollToItem(0)
             }
         }
         previousDirectory = currentDirectory
@@ -194,17 +202,26 @@ fun MainScreen(
         if (query == null || query.isBlank()) {
             searchResults = emptyList()
             isSearching = false
+            lastSearchScope = null
             return@LaunchedEffect
         }
 
-        isSearching = true
-        scannedCount = 0
+        val scope = Triple(query, searchIncludeSubfolders, currentDirectory.absolutePath)
+        val isNewScope = lastSearchScope != scope
+        if (isNewScope) {
+            isSearching = true
+            scannedCount = 0
+            if (searchListState.firstVisibleItemIndex != 0 || searchListState.firstVisibleItemScrollOffset != 0) {
+                searchListState.scrollToItem(0)
+            }
+        }
         searchResults = executeFolderSearch(
             directory = currentDirectory,
             query = query,
             includeSubfolders = searchIncludeSubfolders,
             onCountUpdate = { scannedCount = it }
         )
+        lastSearchScope = scope
         isSearching = false
     }
 
@@ -222,7 +239,10 @@ fun MainScreen(
     LaunchedEffect(currentDirectory, permissionGranted, refreshTrigger) {
         if (!permissionGranted) return@LaunchedEffect
 
-        isLoading = true
+        val dirPath = currentDirectory.absolutePath
+        if (lastLoadedDirectoryPath != dirPath) {
+            isLoading = true
+        }
         errorMessage = null
 
         withContext(Dispatchers.IO) {
@@ -254,6 +274,7 @@ fun MainScreen(
                 errorMessage = e.message ?: "An unknown error occurred"
                 filesList = emptyList()
             } finally {
+                lastLoadedDirectoryPath = dirPath
                 isLoading = false
                 isRefreshing = false
             }
@@ -360,7 +381,9 @@ fun MainScreen(
             onCloseSelectionMode = {
                 isSelectionMode = false
                 selectedFiles = emptySet()
-            }
+            },
+            fileListState = fileListState,
+            searchListState = searchListState
         )
     }
 
@@ -418,16 +441,13 @@ fun MainScreen(
         onToggleGlobalLoop = { globalLoopEnabled = it },
         onCloseMediaPlayer = {
             activeMediaPlayerFile = null
-            refreshTrigger++
         },
         onNavigateToMedia = {
             activeMediaPlayerFile = it
-            refreshTrigger++
         },
         onMediaPlayerSettingsClick = {
             activeMediaPlayerFile = null
             currentScreenView = "SETTINGS"
-            refreshTrigger++
         },
         mediaPlaylist = if (activeSearchQuery != null) searchMediaPlaylist else null,
         onDeleteMedia = { deletedFile ->

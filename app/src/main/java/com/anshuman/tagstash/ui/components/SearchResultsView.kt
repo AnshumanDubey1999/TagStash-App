@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -39,7 +41,8 @@ fun SearchResultsView(
     homeDirectory: File = File("/storage/emulated/0"),
     onBackToFolder: () -> Unit,
     onItemClick: (FileItem) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState()
 ) {
     Box(
         modifier = modifier.fillMaxSize()
@@ -101,10 +104,11 @@ fun SearchResultsView(
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 80.dp)
             ) {
-                items(searchResults) { searchItem ->
+                items(searchResults, key = { it.path }) { searchItem ->
                     SearchResultItem(
                         item = searchItem,
                         onClick = { onItemClick(searchItem) },

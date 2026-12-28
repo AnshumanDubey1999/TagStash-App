@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentPaste
@@ -73,7 +75,9 @@ fun MainScreenContent(
     onSingleRename: (File) -> Unit,
     onSingleDelete: (File) -> Unit,
     onContextMenuVisibilityChanged: (Boolean) -> Unit,
-    onCloseSelectionMode: () -> Unit
+    onCloseSelectionMode: () -> Unit,
+    fileListState: LazyListState = rememberLazyListState(),
+    searchListState: LazyListState = rememberLazyListState()
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background
@@ -147,7 +151,8 @@ fun MainScreenContent(
                             } else {
                                 openFileWithOS(context, clickedFile)
                             }
-                        }
+                        },
+                        listState = searchListState
                     )
                 } else {
                     MainScreenFileListView(
@@ -174,7 +179,8 @@ fun MainScreenContent(
                         onCopyClick = onSingleCopy,
                         onRenameClick = onSingleRename,
                         onDeleteClick = onSingleDelete,
-                        onContextMenuVisibilityChanged = onContextMenuVisibilityChanged
+                        onContextMenuVisibilityChanged = onContextMenuVisibilityChanged,
+                        listState = fileListState
                     )
                 }
 

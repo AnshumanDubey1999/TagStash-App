@@ -1,6 +1,6 @@
 # Specification: 038-r8-app-optimization
 
-**Status**: IN_PROGRESS
+**Status**: DONE
 
 ---
 
