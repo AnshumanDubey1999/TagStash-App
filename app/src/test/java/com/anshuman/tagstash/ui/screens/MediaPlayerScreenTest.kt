@@ -2,7 +2,9 @@ package com.anshuman.tagstash.ui.screens
 
 import androidx.compose.ui.geometry.Offset
 import com.anshuman.tagstash.data.utils.ImageDimensions
+import com.anshuman.tagstash.ui.components.SEEK_STEP_MS
 import com.anshuman.tagstash.ui.components.clampOffset
+import com.anshuman.tagstash.ui.components.computeSeekPosition
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -107,5 +109,32 @@ class MediaPlayerScreenTest {
             Offset(0f, -960f),
             clampOffset(Offset(0f, -1000f), scale, dims, screenWidth, screenHeight)
         )
+    }
+
+    @Test
+    fun testComputeSeekPositionRewindMidVideo() {
+        assertEquals(15_000L, computeSeekPosition(25_000L, -SEEK_STEP_MS, 60_000L))
+    }
+
+    @Test
+    fun testComputeSeekPositionRewindClampsToZero() {
+        assertEquals(0L, computeSeekPosition(4_000L, -SEEK_STEP_MS, 60_000L))
+        assertEquals(0L, computeSeekPosition(0L, -SEEK_STEP_MS, 60_000L))
+    }
+
+    @Test
+    fun testComputeSeekPositionForwardMidVideoAndClampsToDuration() {
+        assertEquals(35_000L, computeSeekPosition(25_000L, SEEK_STEP_MS, 60_000L))
+        assertEquals(60_000L, computeSeekPosition(55_000L, SEEK_STEP_MS, 60_000L))
+        assertEquals(60_000L, computeSeekPosition(60_000L, SEEK_STEP_MS, 60_000L))
+    }
+
+    @Test
+    fun testComputeSeekPositionHandlesUnknownDuration() {
+        val unsetDuration = Long.MIN_VALUE + 1L // Matches Media3 C.TIME_UNSET
+        assertEquals(15_000L, computeSeekPosition(5_000L, SEEK_STEP_MS, unsetDuration))
+        assertEquals(15_000L, computeSeekPosition(5_000L, SEEK_STEP_MS, 0L))
+        assertEquals(0L, computeSeekPosition(4_000L, -SEEK_STEP_MS, unsetDuration))
+        assertEquals(5_000L, computeSeekPosition(15_000L, -SEEK_STEP_MS, 0L))
     }
 }

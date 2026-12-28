@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Loop
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -32,6 +33,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+const val SEEK_STEP_MS = 10_000L
+
+fun computeSeekPosition(currentMs: Long, deltaMs: Long, durationMs: Long): Long {
+    val target = (currentMs + deltaMs).coerceAtLeast(0L)
+    return if (durationMs > 0L) target.coerceAtMost(durationMs) else target
+}
+
 @Composable
 fun MediaPlayerBottomControls(
     currentPosition: Long,
@@ -42,6 +50,7 @@ fun MediaPlayerBottomControls(
     onSeek: (Long) -> Unit,
     onSeekFinished: () -> Unit,
     onToggleMute: () -> Unit,
+    onRewind: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onFastForward: () -> Unit,
     onToggleGlobalLoop: () -> Unit,
@@ -106,6 +115,14 @@ fun MediaPlayerBottomControls(
                     Icon(
                         imageVector = if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
                         contentDescription = "Mute",
+                        tint = Color.White
+                    )
+                }
+
+                IconButton(onClick = onRewind) {
+                    Icon(
+                        imageVector = Icons.Default.FastRewind,
+                        contentDescription = "Rewind 10s",
                         tint = Color.White
                     )
                 }
