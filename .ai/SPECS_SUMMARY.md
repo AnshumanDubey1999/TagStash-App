@@ -10,8 +10,8 @@ Central index of all specifications in [`specs/`](specs/), their current status,
 |---|---|
 | `TODO` | 0 |
 | `IN_PROGRESS` | 1 |
-| `DONE` | 37 |
-| **Total** | **38** |
+| `DONE` | 38 |
+| **Total** | **39** |
 
 ## All Specifications
 
@@ -54,4 +54,5 @@ Central index of all specifications in [`specs/`](specs/), their current status,
 | 035 | [035-search-results-media-playback.md](specs/035-search-results-media-playback.md) | `DONE` | Makes search results interactive with full-screen `MediaPlayerScreen` playlist navigation and synchronized file operations. |
 | 036 | [036-fix-media-preloading.md](specs/036-fix-media-preloading.md) | `DONE` | Restores media preloading, adds singleton `MediaImageLoader` (`AvifCoderDecoder` ordered first), shares request builder for cache hits, and preloads while viewing videos. |
 | 037 | [037-fix-zoom-and-pan.md](specs/037-fix-zoom-and-pan.md) | `DONE` | Fixes stale `pointerInput` closures for image/video zoom & pan, adds pinch-centroid zooming via shared `MediaZoomGesture`, and reads video dimensions from ExoPlayer `onVideoSizeChanged`. |
-| 038 | [038-r8-app-optimization.md](specs/038-r8-app-optimization.md) | `IN_PROGRESS` | Enables R8 code shrinking/optimization and `isShrinkResources` for release builds, adds defensive ProGuard rules, and archives `mapping.txt` in release CI. |
+| 038 | [038-r8-app-optimization.md](specs/038-r8-app-optimization.md) | `DONE` | Enables R8 code shrinking/optimization and `isShrinkResources` for release builds, adds defensive ProGuard rules, and archives `mapping.txt` in release CI. |
+| 039 | [039-state-management-fixes.md](specs/039-state-management-fixes.md) | `IN_PROGRESS` | Persists video playback positions across rotation, exit/reopen, and app kills via `VideoPositionDatabaseHelper` (SQLite), preserves `isMuted`, and keeps explorer/search scroll position on file open/close. |

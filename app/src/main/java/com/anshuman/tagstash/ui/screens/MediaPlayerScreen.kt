@@ -46,6 +46,7 @@ import com.anshuman.tagstash.data.clipboard.AppClipboard
 import com.anshuman.tagstash.data.clipboard.ClipboardOpType
 import com.anshuman.tagstash.data.database.AuditLogDatabaseHelper
 import com.anshuman.tagstash.data.database.RecycleBinDatabaseHelper
+import com.anshuman.tagstash.data.database.VideoPositionDatabaseHelper
 import com.anshuman.tagstash.data.model.AuditActionType
 import com.anshuman.tagstash.data.model.AuditItemOutcome
 import com.anshuman.tagstash.data.model.AuditLogEntry
@@ -118,6 +119,7 @@ fun MediaPlayerScreen(
     }
 
     val imageLoader = remember(context) { MediaImageLoader.getInstance(context) }
+    val videoPositionHelper = remember(context) { VideoPositionDatabaseHelper.getInstance(context) }
 
     val exoPlayer = remember {
         ExoPlayer.Builder(context).build().apply {
@@ -128,18 +130,36 @@ fun MediaPlayerScreen(
     var isPlaying by remember { mutableStateOf(true) }
     var currentPosition by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
-    var isMuted by remember { mutableStateOf(false) }
+    var isMuted by rememberSaveable { mutableStateOf(false) }
+    var lastLoadedVideoFile by remember { mutableStateOf<File?>(null) }
 
     LaunchedEffect(globalLoopEnabled) {
         exoPlayer.repeatMode = if (globalLoopEnabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     }
 
+    LaunchedEffect(isMuted) {
+        exoPlayer.volume = if (isMuted) 0f else 1f
+    }
+
     LaunchedEffect(file) {
+        val previousVideo = lastLoadedVideoFile
+        if (previousVideo != null && previousVideo.absolutePath != file.absolutePath) {
+            videoPositionHelper.savePositionAsync(previousVideo, exoPlayer.currentPosition, exoPlayer.duration)
+        }
         if (isVideo(file.name)) {
-            val mediaItem = MediaItem.fromUri(Uri.fromFile(file))
-            exoPlayer.setMediaItem(mediaItem)
-            exoPlayer.prepare()
-            exoPlayer.playWhenReady = true
+            val savedPos = videoPositionHelper.getPosition(file)
+            withContext(Dispatchers.Main.immediate) {
+                val mediaItem = MediaItem.fromUri(Uri.fromFile(file))
+                exoPlayer.setMediaItem(mediaItem, savedPos)
+                exoPlayer.prepare()
+                exoPlayer.volume = if (isMuted) 0f else 1f
+                exoPlayer.playWhenReady = true
+                currentPosition = savedPos
+                lastLoadedVideoFile = file
+            }
+        } else {
+            exoPlayer.pause()
+            lastLoadedVideoFile = null
         }
     }
 
@@ -152,6 +172,9 @@ fun MediaPlayerScreen(
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY) {
                     duration = exoPlayer.duration.coerceAtLeast(0L)
+                } else if (playbackState == Player.STATE_ENDED) {
+                    lastLoadedVideoFile?.let { videoPositionHelper.clearPositionAsync(it) }
+                    currentPosition = 0L
                 }
             }
 
@@ -166,24 +189,38 @@ fun MediaPlayerScreen(
         exoPlayer.addListener(listener)
 
         onDispose {
+            lastLoadedVideoFile?.let {
+                videoPositionHelper.savePositionAsync(it, exoPlayer.currentPosition, exoPlayer.duration)
+            }
             exoPlayer.removeListener(listener)
             exoPlayer.release()
         }
     }
 
-    LaunchedEffect(isPlaying) {
+    LaunchedEffect(isPlaying, lastLoadedVideoFile) {
+        var elapsedSinceSave = 0L
         while (isPlaying) {
-            currentPosition = exoPlayer.currentPosition.coerceAtLeast(0L)
-            duration = exoPlayer.duration.coerceAtLeast(0L)
+            val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
+            val dur = exoPlayer.duration.coerceAtLeast(0L)
+            currentPosition = pos
+            duration = dur
+            if (elapsedSinceSave >= VideoPositionDatabaseHelper.PERIODIC_SAVE_INTERVAL_MS) {
+                lastLoadedVideoFile?.let { videoPositionHelper.savePositionAsync(it, pos, dur) }
+                elapsedSinceSave = 0L
+            }
             delay(500)
+            elapsedSinceSave += 500
         }
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE && isVideo(file.name)) {
-                exoPlayer.pause()
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                lastLoadedVideoFile?.let {
+                    videoPositionHelper.savePositionAsync(it, exoPlayer.currentPosition, exoPlayer.duration)
+                    exoPlayer.pause()
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -399,6 +436,12 @@ fun MediaPlayerScreen(
                             items = listOf(itemDetail)
                         )
                     )
+                    if (isVideo(file.name)) {
+                        videoPositionHelper.onFileRenamedAsync(file, targetFile)
+                        if (lastLoadedVideoFile?.absolutePath == file.absolutePath) {
+                            lastLoadedVideoFile = targetFile
+                        }
+                    }
                     onRenameMedia?.invoke(file, targetFile)
                     onNavigateToMedia(targetFile)
                 }
@@ -446,6 +489,12 @@ fun MediaPlayerScreen(
                             items = listOf(itemDetail)
                         )
                     )
+                }
+                if (isVideo(file.name)) {
+                    videoPositionHelper.clearPositionAsync(file)
+                    if (lastLoadedVideoFile?.absolutePath == file.absolutePath) {
+                        lastLoadedVideoFile = null
+                    }
                 }
                 onDeleteMedia?.invoke(file)
                 if (nextTarget == null) {
