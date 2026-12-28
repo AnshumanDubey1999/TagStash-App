@@ -62,7 +62,9 @@ import com.anshuman.tagstash.data.utils.preloadAdjacentImages
 import com.anshuman.tagstash.ui.components.MediaPlayerBottomControls
 import com.anshuman.tagstash.ui.components.MediaPlayerDialogs
 import com.anshuman.tagstash.ui.components.MediaPlayerTopBar
+import com.anshuman.tagstash.ui.components.SEEK_STEP_MS
 import com.anshuman.tagstash.ui.components.ZoomableImageView
+import com.anshuman.tagstash.ui.components.computeSeekPosition
 import com.anshuman.tagstash.ui.components.mediaViewerGestures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -390,11 +392,24 @@ fun MediaPlayerScreen(
                         isMuted = !isMuted
                         exoPlayer.volume = if (isMuted) 0f else 1f
                     },
+                    onRewind = {
+                        val newPos = computeSeekPosition(
+                            currentMs = exoPlayer.currentPosition,
+                            deltaMs = -SEEK_STEP_MS,
+                            durationMs = exoPlayer.duration
+                        )
+                        exoPlayer.seekTo(newPos)
+                        currentPosition = newPos
+                    },
                     onTogglePlayPause = {
                         if (isPlaying) exoPlayer.pause() else exoPlayer.play()
                     },
                     onFastForward = {
-                        val newPos = (exoPlayer.currentPosition + 10000).coerceAtMost(exoPlayer.duration)
+                        val newPos = computeSeekPosition(
+                            currentMs = exoPlayer.currentPosition,
+                            deltaMs = SEEK_STEP_MS,
+                            durationMs = exoPlayer.duration
+                        )
                         exoPlayer.seekTo(newPos)
                         currentPosition = newPos
                     },

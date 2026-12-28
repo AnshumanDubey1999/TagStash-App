@@ -10,8 +10,8 @@ Central index of all specifications in [`specs/`](specs/), their current status,
 |---|---|
 | `TODO` | 0 |
 | `IN_PROGRESS` | 1 |
-| `DONE` | 38 |
-| **Total** | **39** |
+| `DONE` | 39 |
+| **Total** | **40** |
 
 ## All Specifications
 
@@ -55,4 +55,5 @@ Central index of all specifications in [`specs/`](specs/), their current status,
 | 036 | [036-fix-media-preloading.md](specs/036-fix-media-preloading.md) | `DONE` | Restores media preloading, adds singleton `MediaImageLoader` (`AvifCoderDecoder` ordered first), shares request builder for cache hits, and preloads while viewing videos. |
 | 037 | [037-fix-zoom-and-pan.md](specs/037-fix-zoom-and-pan.md) | `DONE` | Fixes stale `pointerInput` closures for image/video zoom & pan, adds pinch-centroid zooming via shared `MediaZoomGesture`, and reads video dimensions from ExoPlayer `onVideoSizeChanged`. |
 | 038 | [038-r8-app-optimization.md](specs/038-r8-app-optimization.md) | `DONE` | Enables R8 code shrinking/optimization and `isShrinkResources` for release builds, adds defensive ProGuard rules, and archives `mapping.txt` in release CI. |
-| 039 | [039-state-management-fixes.md](specs/039-state-management-fixes.md) | `IN_PROGRESS` | Persists video playback positions across rotation, exit/reopen, and app kills via `VideoPositionDatabaseHelper` (SQLite), preserves `isMuted`, and keeps explorer/search scroll position on file open/close. |
+| 039 | [039-state-management-fixes.md](specs/039-state-management-fixes.md) | `DONE` | Persists video playback positions across rotation, exit/reopen, and app kills via `VideoPositionDatabaseHelper` (SQLite), preserves `isMuted`, and keeps explorer/search scroll position on file open/close. |
+| 040 | [040-video-seek-back-10s.md](specs/040-video-seek-back-10s.md) | `IN_PROGRESS` | Adds a symmetric back 10s rewind button (`Icons.Default.FastRewind`) to video player bottom controls with safe `computeSeekPosition` clamping. |

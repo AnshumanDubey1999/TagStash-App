@@ -11,9 +11,7 @@ Parking lot for rough ideas before discussing requirements and promoting them to
   - Support adding tags to multiple files at once.
 
 ## Issues
-- **State management**:
-  - Videos reset when screen orientation changes or when exiting and returning to the video.
-  - File explorer scroll position resets to the top when opening a file and closing it, instead of returning to the previous position.
+- *(None currently — add bugs or regressions here.)*
 
 ## Suggested Hygiene Items
 - Clean up stale absolute paths (`file:///Users/personal/...`) in older spec files if ever revisited.
