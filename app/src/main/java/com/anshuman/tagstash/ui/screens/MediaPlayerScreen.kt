@@ -59,6 +59,7 @@ import com.anshuman.tagstash.data.utils.getSiblingMedia
 import com.anshuman.tagstash.data.utils.isImage
 import com.anshuman.tagstash.data.utils.isVideo
 import com.anshuman.tagstash.data.utils.preloadAdjacentImages
+import com.anshuman.tagstash.ui.components.MediaBoundaryWarningPill
 import com.anshuman.tagstash.ui.components.MediaPlayerBottomControls
 import com.anshuman.tagstash.ui.components.MediaPlayerDialogs
 import com.anshuman.tagstash.ui.components.MediaPlayerTopBar
@@ -66,6 +67,7 @@ import com.anshuman.tagstash.ui.components.SEEK_STEP_MS
 import com.anshuman.tagstash.ui.components.ZoomableImageView
 import com.anshuman.tagstash.ui.components.computeSeekPosition
 import com.anshuman.tagstash.ui.components.mediaViewerGestures
+import com.anshuman.tagstash.ui.components.rememberBoundaryWarningState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -99,6 +101,7 @@ fun MediaPlayerScreen(
     val currentIndex = remember(file, siblingMedia) {
         siblingMedia.indexOfFirst { it.absolutePath == file.absolutePath }.coerceAtLeast(0)
     }
+    val boundaryState = rememberBoundaryWarningState(file)
 
     var scale by remember(file) { mutableStateOf(1.0f) }
     var offset by remember(file) { mutableStateOf(Offset.Zero) }
@@ -289,7 +292,8 @@ fun MediaPlayerScreen(
                 onScaleChange = { scale = it },
                 onOffsetChange = { offset = it },
                 onToggleOverlays = { showOverlays = !showOverlays },
-                onNavigateToMedia = onNavigateToMedia
+                onNavigateToMedia = onNavigateToMedia,
+                onBoundaryHit = boundaryState::show
             )
         } else if (isVideo(file.name)) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -340,7 +344,8 @@ fun MediaPlayerScreen(
                             onScaleChange = { scale = it },
                             onOffsetChange = { offset = it },
                             onToggleOverlays = { showOverlays = !showOverlays },
-                            onNavigateToMedia = onNavigateToMedia
+                            onNavigateToMedia = onNavigateToMedia,
+                            onBoundaryHit = boundaryState::show
                         )
                 )
             }
@@ -393,11 +398,7 @@ fun MediaPlayerScreen(
                         exoPlayer.volume = if (isMuted) 0f else 1f
                     },
                     onRewind = {
-                        val newPos = computeSeekPosition(
-                            currentMs = exoPlayer.currentPosition,
-                            deltaMs = -SEEK_STEP_MS,
-                            durationMs = exoPlayer.duration
-                        )
+                        val newPos = computeSeekPosition(exoPlayer.currentPosition, -SEEK_STEP_MS, exoPlayer.duration)
                         exoPlayer.seekTo(newPos)
                         currentPosition = newPos
                     },
@@ -405,11 +406,7 @@ fun MediaPlayerScreen(
                         if (isPlaying) exoPlayer.pause() else exoPlayer.play()
                     },
                     onFastForward = {
-                        val newPos = computeSeekPosition(
-                            currentMs = exoPlayer.currentPosition,
-                            deltaMs = SEEK_STEP_MS,
-                            durationMs = exoPlayer.duration
-                        )
+                        val newPos = computeSeekPosition(exoPlayer.currentPosition, SEEK_STEP_MS, exoPlayer.duration)
                         exoPlayer.seekTo(newPos)
                         currentPosition = newPos
                     },
@@ -417,6 +414,12 @@ fun MediaPlayerScreen(
                 )
             }
         }
+
+        MediaBoundaryWarningPill(
+            state = boundaryState,
+            showBottomControls = showOverlays && isVideo(file.name),
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 
     MediaPlayerDialogs(

@@ -3,6 +3,7 @@ package com.anshuman.tagstash.ui.components
 import androidx.compose.ui.geometry.Offset
 import com.anshuman.tagstash.data.utils.ImageDimensions
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -165,5 +166,28 @@ class MediaZoomGestureTest {
         assertEquals(2.0f, scaleInvalid, 0.001f)
         assertEquals(200f, offsetInvalid.x, 0.01f)
         assertEquals(-300f, offsetInvalid.y, 0.01f)
+    }
+
+    @Test
+    fun testResolveBoundaryOnEdgeTap() {
+        // Single or empty list always hits ONLY_ITEM
+        assertEquals(MediaBoundary.ONLY_ITEM, resolveBoundaryOnEdgeTap(isLeftEdge = true, currentIndex = 0, itemCount = 1))
+        assertEquals(MediaBoundary.ONLY_ITEM, resolveBoundaryOnEdgeTap(isLeftEdge = false, currentIndex = 0, itemCount = 1))
+        assertEquals(MediaBoundary.ONLY_ITEM, resolveBoundaryOnEdgeTap(isLeftEdge = true, currentIndex = 0, itemCount = 0))
+
+        // Multi-item boundaries
+        assertEquals(MediaBoundary.FIRST_ITEM, resolveBoundaryOnEdgeTap(isLeftEdge = true, currentIndex = 0, itemCount = 3))
+        assertNull(resolveBoundaryOnEdgeTap(isLeftEdge = false, currentIndex = 0, itemCount = 3))
+        assertNull(resolveBoundaryOnEdgeTap(isLeftEdge = true, currentIndex = 1, itemCount = 3))
+        assertNull(resolveBoundaryOnEdgeTap(isLeftEdge = false, currentIndex = 1, itemCount = 3))
+        assertNull(resolveBoundaryOnEdgeTap(isLeftEdge = true, currentIndex = 2, itemCount = 3))
+        assertEquals(MediaBoundary.LAST_ITEM, resolveBoundaryOnEdgeTap(isLeftEdge = false, currentIndex = 2, itemCount = 3))
+    }
+
+    @Test
+    fun testBoundaryWarningMessages() {
+        assertEquals("Already at the first item", boundaryWarningMessage(MediaBoundary.FIRST_ITEM))
+        assertEquals("Already at the last item", boundaryWarningMessage(MediaBoundary.LAST_ITEM))
+        assertEquals("Only item in this list", boundaryWarningMessage(MediaBoundary.ONLY_ITEM))
     }
 }

@@ -1,6 +1,6 @@
 # Specification: 040-video-seek-back-10s
 
-**Status**: IN_PROGRESS
+**Status**: DONE
 
 ---
 

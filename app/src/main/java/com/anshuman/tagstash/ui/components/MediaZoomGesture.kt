@@ -17,6 +17,23 @@ internal const val DOUBLE_TAP_ZOOM_SCALE = 2.0f
 private const val LEFT_EDGE_RATIO = 0.3f
 private const val RIGHT_EDGE_RATIO = 0.7f
 
+enum class MediaBoundary {
+    FIRST_ITEM,
+    LAST_ITEM,
+    ONLY_ITEM
+}
+
+internal fun resolveBoundaryOnEdgeTap(
+    isLeftEdge: Boolean,
+    currentIndex: Int,
+    itemCount: Int
+): MediaBoundary? = when {
+    itemCount <= 1 -> MediaBoundary.ONLY_ITEM
+    isLeftEdge && currentIndex <= 0 -> MediaBoundary.FIRST_ITEM
+    !isLeftEdge && currentIndex >= itemCount - 1 -> MediaBoundary.LAST_ITEM
+    else -> null
+}
+
 private class TransformSnapshot(
     var scale: Float,
     var offset: Offset,
@@ -26,7 +43,8 @@ private class TransformSnapshot(
     var onScaleChange: (Float) -> Unit,
     var onOffsetChange: (Offset) -> Unit,
     var onToggleOverlays: () -> Unit,
-    var onNavigateToMedia: (File) -> Unit
+    var onNavigateToMedia: (File) -> Unit,
+    var onBoundaryHit: (MediaBoundary) -> Unit
 )
 
 /**
@@ -84,7 +102,8 @@ internal fun Modifier.mediaViewerGestures(
     onScaleChange: (Float) -> Unit,
     onOffsetChange: (Offset) -> Unit,
     onToggleOverlays: () -> Unit,
-    onNavigateToMedia: (File) -> Unit
+    onNavigateToMedia: (File) -> Unit,
+    onBoundaryHit: (MediaBoundary) -> Unit = {}
 ): Modifier = composed {
     val snapshot = remember(file) {
         TransformSnapshot(
@@ -96,7 +115,8 @@ internal fun Modifier.mediaViewerGestures(
             onScaleChange = onScaleChange,
             onOffsetChange = onOffsetChange,
             onToggleOverlays = onToggleOverlays,
-            onNavigateToMedia = onNavigateToMedia
+            onNavigateToMedia = onNavigateToMedia,
+            onBoundaryHit = onBoundaryHit
         )
     }
 
@@ -110,6 +130,7 @@ internal fun Modifier.mediaViewerGestures(
         snapshot.onOffsetChange = onOffsetChange
         snapshot.onToggleOverlays = onToggleOverlays
         snapshot.onNavigateToMedia = onNavigateToMedia
+        snapshot.onBoundaryHit = onBoundaryHit
     }
 
     this
@@ -157,21 +178,22 @@ internal fun Modifier.mediaViewerGestures(
 }
 
 private fun handleSingleTap(tapX: Float, screenWidthPx: Float, snapshot: TransformSnapshot) {
-    when {
-        tapX < screenWidthPx * LEFT_EDGE_RATIO -> {
-            if (snapshot.currentIndex > 0) {
-                snapshot.onNavigateToMedia(snapshot.siblingMedia[snapshot.currentIndex - 1])
-            } else {
-                snapshot.onToggleOverlays()
-            }
-        }
-        tapX > screenWidthPx * RIGHT_EDGE_RATIO -> {
-            if (snapshot.currentIndex < snapshot.siblingMedia.size - 1) {
-                snapshot.onNavigateToMedia(snapshot.siblingMedia[snapshot.currentIndex + 1])
-            } else {
-                snapshot.onToggleOverlays()
-            }
-        }
-        else -> snapshot.onToggleOverlays()
+    val isLeftEdge = tapX < screenWidthPx * LEFT_EDGE_RATIO
+    val isRightEdge = tapX > screenWidthPx * RIGHT_EDGE_RATIO
+    if (!isLeftEdge && !isRightEdge) {
+        snapshot.onToggleOverlays()
+        return
+    }
+
+    val boundary = resolveBoundaryOnEdgeTap(
+        isLeftEdge = isLeftEdge,
+        currentIndex = snapshot.currentIndex,
+        itemCount = snapshot.siblingMedia.size
+    )
+    if (boundary != null) {
+        snapshot.onBoundaryHit(boundary)
+    } else {
+        val targetIndex = if (isLeftEdge) snapshot.currentIndex - 1 else snapshot.currentIndex + 1
+        snapshot.onNavigateToMedia(snapshot.siblingMedia[targetIndex])
     }
 }

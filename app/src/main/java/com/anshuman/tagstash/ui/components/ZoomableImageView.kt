@@ -44,7 +44,8 @@ fun ZoomableImageView(
     onOffsetChange: (Offset) -> Unit,
     onToggleOverlays: () -> Unit,
     onNavigateToMedia: (File) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBoundaryHit: (MediaBoundary) -> Unit = {}
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
@@ -67,7 +68,8 @@ fun ZoomableImageView(
                     onScaleChange = onScaleChange,
                     onOffsetChange = onOffsetChange,
                     onToggleOverlays = onToggleOverlays,
-                    onNavigateToMedia = onNavigateToMedia
+                    onNavigateToMedia = onNavigateToMedia,
+                    onBoundaryHit = onBoundaryHit
                 )
         ) {
             SubcomposeAsyncImage(
