@@ -42,7 +42,7 @@
     - `FIRST_ITEM` → `"Already at the first item"`
     - `LAST_ITEM` → `"Already at the last item"`
     - `ONLY_ITEM` → `"Only item in this list"`
-  - Styled pill (`Color.Black.copy(alpha = 0.78f)`, `RoundedCornerShape(50)`, white text, `padding(horizontal = 20.dp, vertical = 10.dp)`) with `AnimatedVisibility` fade in/out.
+  - **Style (Option 5 — Slate Card + Edge Glow)**: Uses `MaterialTheme.colorScheme` tokens (`surface` at 92% alpha, `1.dp` `primary` border at 45% alpha, `RoundedCornerShape(14.dp)`, `onSurface` text, leading `primary` icon: `FirstPage` / `LastPage` / `Info`), paired with a subtle directional `primary` horizontal gradient glow along the tapped edge (left for first, right for last, both for single item). All fade in/out via `AnimatedVisibility`.
 - **Display & auto-dismiss** (`MediaPlayerScreen.kt`):
   - Track `boundaryWarning: MediaBoundary?` and an incrementing `boundaryTrigger` (`mutableIntStateOf(0)`).
   - `LaunchedEffect(boundaryTrigger)` delays `BOUNDARY_WARNING_DURATION_MS = 1500L` and resets `boundaryWarning = null` (repeated taps cleanly restart the timer).

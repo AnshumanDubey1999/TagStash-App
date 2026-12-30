@@ -418,7 +418,7 @@ fun MediaPlayerScreen(
         MediaBoundaryWarningPill(
             state = boundaryState,
             showBottomControls = showOverlays && isVideo(file.name),
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier.fillMaxSize()
         )
     }
 
