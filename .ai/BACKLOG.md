@@ -3,8 +3,8 @@
 Parking lot for rough ideas before discussing requirements and promoting them to numbered specs in [`.ai/specs/`](specs/) (tracked in [SPECS_SUMMARY.md](SPECS_SUMMARY.md)).
 
 ## Features
-- **Video seek back 10s**: Add a back 10 seconds button similar to the forward 10 seconds button.
 - **Media viewer boundary warning**: Show a warning popup when trying to navigate past the last item or before the first item in the media viewer.
+- **Media strip scrubber**: Show a horizontal scrollable strip just above the media player controls to jump directly between media items.
 - **Tagging**:
   - Add a way to attach tags to a file; store tags both in memory and in file metadata.
   - Update search to match against tags.

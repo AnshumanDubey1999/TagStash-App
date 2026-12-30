@@ -1,11 +1,13 @@
 package com.anshuman.tagstash.ui.screens
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -1980,5 +1982,102 @@ class MainScreenTest {
         }
         composeTestRule.onNodeWithText("1.png").assertIsDisplayed()
         composeTestRule.onNodeWithText("2.png").assertIsDisplayed()
+    }
+
+    @Test
+    fun testMediaViewerBoundaryWarningMultipleItems() {
+        val pngsFolder = File(testDataDir, "images/pngs")
+        val file1 = File(pngsFolder, "1.png")
+        val file2 = File(pngsFolder, "2.png")
+        val playlist = listOf(file1, file2)
+        var currentFile = file1
+
+        composeTestRule.setContent {
+            val activeFile = androidx.compose.runtime.remember {
+                androidx.compose.runtime.mutableStateOf(currentFile)
+            }
+            TagStashTheme {
+                MediaPlayerScreen(
+                    file = activeFile.value,
+                    globalLoopEnabled = false,
+                    onToggleGlobalLoop = {},
+                    onClose = {},
+                    onNavigateToMedia = {
+                        currentFile = it
+                        activeFile.value = it
+                    },
+                    playlist = playlist
+                )
+            }
+        }
+
+        // Left edge tap on first item shows warning and does not toggle overlays
+        composeTestRule.onRoot().performTouchInput {
+            click(androidx.compose.ui.geometry.Offset(x = width * 0.1f, y = height * 0.5f))
+        }
+        composeTestRule.mainClock.advanceTimeBy(500)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Already at the first item").assertIsDisplayed()
+        composeTestRule.onAllNodesWithContentDescription("More options").assertCountEquals(0)
+
+        // Advance past auto-dismiss duration
+        composeTestRule.mainClock.advanceTimeBy(2000)
+        composeTestRule.waitForIdle()
+        composeTestRule.onAllNodesWithText("Already at the first item").assertCountEquals(0)
+
+        // Right edge tap navigates to second (last) item
+        composeTestRule.onRoot().performTouchInput {
+            click(androidx.compose.ui.geometry.Offset(x = width * 0.9f, y = height * 0.5f))
+        }
+        composeTestRule.mainClock.advanceTimeBy(500)
+        composeTestRule.waitForIdle()
+        org.junit.Assert.assertEquals(file2.absolutePath, currentFile.absolutePath)
+
+        // Right edge tap on last item shows warning and does not toggle overlays
+        composeTestRule.onRoot().performTouchInput {
+            click(androidx.compose.ui.geometry.Offset(x = width * 0.9f, y = height * 0.5f))
+        }
+        composeTestRule.mainClock.advanceTimeBy(500)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Already at the last item").assertIsDisplayed()
+        composeTestRule.onAllNodesWithContentDescription("More options").assertCountEquals(0)
+    }
+
+    @Test
+    fun testMediaViewerBoundaryWarningSingleItem() {
+        val singleFile = File(testDataDir, "images/single_image/1.jpg")
+
+        composeTestRule.setContent {
+            TagStashTheme {
+                MediaPlayerScreen(
+                    file = singleFile,
+                    globalLoopEnabled = false,
+                    onToggleGlobalLoop = {},
+                    onClose = {},
+                    onNavigateToMedia = {},
+                    playlist = listOf(singleFile)
+                )
+            }
+        }
+
+        // Left edge tap on single item shows "Only item in this list"
+        composeTestRule.onRoot().performTouchInput {
+            click(androidx.compose.ui.geometry.Offset(x = width * 0.1f, y = height * 0.5f))
+        }
+        composeTestRule.mainClock.advanceTimeBy(500)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Only item in this list").assertIsDisplayed()
+        composeTestRule.onAllNodesWithContentDescription("More options").assertCountEquals(0)
+
+        // Advance past auto-dismiss and test right edge tap
+        composeTestRule.mainClock.advanceTimeBy(2000)
+        composeTestRule.waitForIdle()
+        composeTestRule.onRoot().performTouchInput {
+            click(androidx.compose.ui.geometry.Offset(x = width * 0.9f, y = height * 0.5f))
+        }
+        composeTestRule.mainClock.advanceTimeBy(500)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Only item in this list").assertIsDisplayed()
+        composeTestRule.onAllNodesWithContentDescription("More options").assertCountEquals(0)
     }
 }
